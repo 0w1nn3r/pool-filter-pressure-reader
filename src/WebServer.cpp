@@ -126,6 +126,7 @@ void WebServer::begin() {
     server.on("/setpressuremaxinterval", HTTP_POST, std::bind(&WebServer::handleSetPressureMaxInterval, this));
     server.on("/pressure.csv", [this]() { handlePressureCsv(); });
     server.on("/api/pressure/readings", HTTP_GET, [this]() { handlePressureReadingsApi(); });
+    server.on("/restart", HTTP_POST, std::bind(&WebServer::handleRestartDevice, this));
     
     server.begin();
     Serial.println("HTTP server started");
@@ -1585,6 +1586,13 @@ void WebServer::handleSettings() {
         </ol>
         <a href='/otaupload' class='button' style='background-color: #e67e22;'>Web Firmware Uploader</a>
       </div>
+      
+      <div style='margin: 40px 0 20px 0; padding-top: 20px; border-top: 1px solid #e0e0e0;'>
+        <h2>Device Control</h2>
+        <p>Restart the device if needed. This will temporarily interrupt all operations.</p>
+        <button type='button' onclick='restartDevice()' class='button' style='background-color: #e74c3c;'>Restart Device</button>
+        <p id='restartStatus' style='margin-top: 10px;'></p>
+      </div>
     </div>
 <p><a href='/' class='button'>Back to Home</a></p>
 
@@ -1610,6 +1618,38 @@ void WebServer::handleSettings() {
           status.style.color = 'red';
         });
       }
+      
+      function restartDevice() {
+        const status = document.getElementById('restartStatus');
+        const button = document.querySelector('button[onclick="restartDevice()"]');
+        
+        if (!confirm('Are you sure you want to restart the device? This will temporarily interrupt all operations.')) {
+          return;
+        }
+        
+        status.textContent = 'Restarting device...';
+        status.style.color = 'blue';
+        button.disabled = true;
+        
+        fetch('/restart', {
+          method: 'POST',
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.status === 'success') {
+            status.textContent = 'Device is restarting. This page will become unresponsive.';
+            status.style.color = 'green';
+            // The device will restart, so we don't need to handle the response
+          } else {
+            throw new Error(data.message || 'Unknown error');
+          }
+        })
+        .catch(error => {
+          status.textContent = 'Error: ' + (error.message || 'Failed to restart device');
+          status.style.color = 'red';
+          button.disabled = false;
+        });
+      }
     </script>
   </div>
 </body>
@@ -1617,6 +1657,20 @@ void WebServer::handleSettings() {
 )HTML");
   server.sendContent(html);
   server.sendContent("");
+}
+
+void WebServer::handleRestartDevice() {
+    // Send response first
+    server.send(200, "application/json", "{\"status\":\"success\",\"message\":\"Device will restart in 1 second\"}");
+    
+    // Log the restart
+    Serial.println("Restarting device by user request...");
+    
+    // Use a timer to allow the response to be sent before restarting
+    delay(1000);
+    
+    // Restart the device
+    ESP.restart();
 }
 
 void WebServer::handleSensorConfig() {

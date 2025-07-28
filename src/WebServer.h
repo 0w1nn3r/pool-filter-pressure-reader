@@ -81,6 +81,7 @@ private:
     void handlePressureReadingsApi();
     void handleSetPressureThreshold();
     void handleSetPressureMaxInterval();
+    void handleRestartDevice();
 
 public:
     WebServer(float& pressure, int& rawADC, float& voltage, float& threshold, unsigned int& duration, 
