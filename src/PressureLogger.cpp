@@ -45,11 +45,33 @@ bool PressureLogger::loadReadings() {
         Serial.println("Failed to open pressure log file for reading");
         return false;
     }
+
+    // Check file size first (safety check)
+    const size_t MAX_FILE_SIZE = 16384; // 16KB max file size
+    size_t fileSize = file.size();
+    if (fileSize > MAX_FILE_SIZE) {
+        Serial.printf("Error: Log file too large (%d bytes > %d max)\n", fileSize, MAX_FILE_SIZE);
+        file.close();
+        return false;
+    }
     
-    // Parse JSON
-    JsonDocument doc;
-    DeserializationError error = deserializeJson(doc, file);
+    // Allocate buffer for reading
+    const size_t capacity = 2 * fileSize; // Allow some overhead for JSON parsing
+    std::unique_ptr<char[]> buffer(new char[capacity]);
+    
+    // Read file into buffer
+    size_t bytesRead = file.readBytes(buffer.get(), capacity - 1);
+    buffer[bytesRead] = '\0'; // Null-terminate the string
     file.close();
+    
+    if (bytesRead == 0) {
+        Serial.println("Error: Failed to read from log file");
+        return false;
+    }
+    
+    // Parse JSON with size limit
+    JsonDocument doc;
+    DeserializationError error = deserializeJson(doc, buffer.get(), DeserializationOption::NestingLimit(10));
     
     if (error) {
         Serial.print("Failed to parse pressure log JSON: ");
