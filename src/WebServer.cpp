@@ -550,14 +550,15 @@ html = R"HTML(<body>
           <label for='backflushEnabled'>Enable backflushing:</label>
           <input type='checkbox' id='backflushEnabled' name='enabled' value='1' )HTML");
   server.sendContent(html);
-  server.sendContent(backflushEnabled ? "checked" : "");
+  server.sendContent(backflushEnabled ? "checked" : " ");
   html = F(R"HTML(>
         </div>
         <div class='form-group'>
           <label for='threshold'>Threshold (bar):</label>
           <input type='number' id='threshold' name='threshold' min='0.2' max=')HTML"); 
   server.sendContent(html);
-  server.sendContent(String(PRESSURE_MAX) + "' step='0.1' value='" + String(backflushThreshold, 1));
+  String thresholdHtml = String(PRESSURE_MAX) + "' step='0.1' value='" + String(backflushThreshold, 1);
+  server.sendContent(thresholdHtml);
   html = F(R"HTML('>
         </div>
         <div class='form-group'>
@@ -744,7 +745,7 @@ void WebServer::handlePressureHistory() {
     <html>
     <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <!--meta http-equiv="refresh" content="10">-->
     <title>Pool Pressure History</title>
     <link rel='stylesheet' href='/style.css'>
@@ -926,6 +927,44 @@ void WebServer::handlePressureHistory() {
           if (pressureChart) {
             pressureChart.resetZoom();
           }
+        });
+        
+        // Add touch event handling to prevent browser default zoom and enable Chart.js zoom
+        var chartContainer = document.getElementById('chart-container');
+        var touchStartDistance = 0;
+        var touchStartZoom = 1;
+        var touchStartX = 0;
+        var touchStartY = 0;
+        var isPanning = false;
+        
+        chartContainer.addEventListener('touchstart', function(e) {
+          if (e.touches.length === 2) {
+            e.preventDefault();
+            isPanning = false;
+            var dx = e.touches[0].clientX - e.touches[1].clientX;
+            var dy = e.touches[0].clientY - e.touches[1].clientY;
+            touchStartDistance = Math.sqrt(dx * dx + dy * dy);
+            touchStartZoom = 1;
+          }
+        }, { passive: false });
+        
+        chartContainer.addEventListener('touchmove', function(e) {
+          if (e.touches.length === 2) {
+            e.preventDefault();
+            var dx = e.touches[0].clientX - e.touches[1].clientX;
+            var dy = e.touches[0].clientY - e.touches[1].clientY;
+            var distance = Math.sqrt(dx * dx + dy * dy);
+            var scale = distance / touchStartDistance;
+            var newZoom = touchStartZoom * scale;
+            
+            if (pressureChart) {
+              pressureChart.zoom(newZoom);
+            }
+          }
+        }, { passive: false });
+        
+        chartContainer.addEventListener('touchend', function(e) {
+          isPanning = false;
         });
         
         // Function to check for new readings
