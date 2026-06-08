@@ -8,6 +8,7 @@ A pressure monitoring system for pool filters using a NodeMCU ESP8266 and an ana
 - OLED display showing current pressure and WiFi status (optional - system works without display)
 - Web interface for remote monitoring with visual pressure gauge
 - Automatic backflush control with configurable threshold and duration
+- Optional post-flush circulation pump shutdown using a second relay output
 - Scheduled backflush operations with support for multiple schedules
 - Backflush event logging with timestamps and pressure readings
 - NTP time synchronization and geo based time zone detection for accurate timestamps
@@ -27,6 +28,7 @@ A pressure monitoring system for pool filters using a NodeMCU ESP8266 and an ana
 - 128x64 OLED display with SSD1315 chip (I2C interface)
 - Push button for resetting settings
 - Relay module for backflush control
+- Optional second relay module for circulation pump control
 - Internet connection for NTP time synchronization
 - Jumper wires
 - Power supply (USB or external)
@@ -53,6 +55,11 @@ A pressure monitoring system for pool filters using a NodeMCU ESP8266 and an ana
 - VCC: External power source appropriate for your relay
 - GND: Common ground
 
+### Circulation Pump Relay (Optional)
+- Control pin: D6 (GPIO12)
+- VCC: External power source appropriate for your relay
+- GND: Common ground
+
 ## Software Setup
 
 1. Install PlatformIO IDE (VSCode extension or standalone)
@@ -71,12 +78,13 @@ A pressure monitoring system for pool filters using a NodeMCU ESP8266 and an ana
 6. After connecting, the OLED display will show the current pressure and WiFi status
 7. The device will automatically synchronize time with an NTP server
 8. Access the web interface by navigating to the IP address shown on the OLED display
-9. Configure the backflush settings (threshold pressure and duration) on the web interface
+9. Configure the backflush settings (threshold pressure, duration and optional post flush pump off time) on the web interface
 10. The device will automatically activate the backflush relay when pressure exceeds the threshold
-11. Each backflush event is logged with timestamp and pressure reading
-12. View the backflush event log by clicking the "Backflush Log" link on the main page
-13. The web page auto-updates live
-14. For programmatic access, use the `/api` endpoint which returns JSON data
+11. If configured, the circulation pump relay will turn off the pump for the selected number of minutes after a backflush finishes
+12. Each backflush event is logged with timestamp and pressure reading
+13. View the backflush event log by clicking the "Backflush Log" link on the main page
+14. The web page auto-updates live
+15. For programmatic access, use the `/api` endpoint which returns JSON data
 
 ### Display Layout
 
@@ -123,7 +131,7 @@ The top row shows WiFi signal strength and the last two octets of the IP address
 - Navigation to all other sections
 
 ### Backflush Management
-- `/backflush` - Configure backflush settings (threshold, duration, type)
+- `/backflush` - Configure backflush settings (threshold, duration and post flush pump off time)
 - `/manualbackflush` (POST) - Trigger a manual backflush operation
 - `/stopbackflush` (POST) - Stop an active backflush
 - `/log` - View backflush event history
@@ -154,7 +162,7 @@ The top row shows WiFi signal strength and the last two octets of the IP address
 
 ### API Endpoints
 - `/api` - JSON API with current status and sensor readings
-  - Returns pressure, voltage, backflush status, and system info
+  - Returns pressure, voltage, backflush status, pump off time, and system info
   - Can be used for integration with home automation systems
 
 ## Over-The-Air Updates
@@ -212,7 +220,6 @@ For security, the OTA update window is limited to 5 minutes. After this time, OT
 
 ## Future Improvements
 
-- Control of circulation pump
 - Implement MQTT support for IoT integration
 - Email or push notifications for backflush events
 - Mobile app integration
