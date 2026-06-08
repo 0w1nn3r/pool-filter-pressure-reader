@@ -35,7 +35,7 @@ String WebServer::drawArcSegment(float cx, float cy, float radius, float startAn
 }
 
 WebServer::WebServer(float& pressure, int& rawADC, float& voltage, float& threshold, unsigned int& duration, 
-                     bool& active, unsigned long& startTime, bool& configChanged,
+                     unsigned int& pumpOffMinutes, bool& active, unsigned long& startTime, bool& configChanged,
                      String& backflushType, TimeManager& tm, BackflushLogger& logger, Settings& settings,
                      PressureLogger& pressureLog, BackflushScheduler& sched)
     : server(80), 
@@ -44,6 +44,7 @@ WebServer::WebServer(float& pressure, int& rawADC, float& voltage, float& thresh
       sensorVoltage(voltage),
       backflushThreshold(threshold),
       backflushDuration(duration),
+      pumpOffTime(pumpOffMinutes),
       backflushActive(active),
       backflushStartTime(startTime),
       backflushConfigChanged(configChanged),
@@ -232,12 +233,13 @@ server.send(200, "text/html", html);
     function saveConfig() {
       const threshold = document.getElementById('threshold').value;
       const duration = document.getElementById('duration').value;
+      const pumpOffTime = document.getElementById('pumpOffTime').value;
       const status = document.getElementById('configStatus');
       
       fetch('/backflush', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'threshold=' + threshold + '&duration=' + duration
+        body: 'threshold=' + threshold + '&duration=' + duration + '&pumpOffTime=' + pumpOffTime
       })
       .then(response => response.text())
       .then(data => {
@@ -550,6 +552,13 @@ html = R"HTML(<body>
   server.sendContent(String(backflushDuration));
   html = F(R"HTML('>
         </div>
+        <div class='form-group'>
+          <label for='pumpOffTime'>Post flush pump off time (min):</label>
+          <input type='number' id='pumpOffTime' name='pumpOffTime' min='0' max='120' step='1' value=')HTML");
+  server.sendContent(html);
+  server.sendContent(String(pumpOffTime));
+  html = F(R"HTML('>
+        </div>
         <button type='button' onclick='saveConfig()'>Save Configuration</button>
         <p id='configStatus'></p>
       </form>
@@ -601,6 +610,7 @@ void WebServer::handleAPI() {
     }
     json += "\"backflush_threshold\":" + String(backflushThreshold, 2) + ",";
     json += "\"backflush_duration\":" + String(backflushDuration) + ",";
+    json += "\"pump_off_time\":" + String(pumpOffTime) + ",";
     json += "\"backflush_active\":" + String(backflushActive ? "true" : "false");
     
     if (backflushActive) {
@@ -622,19 +632,23 @@ void WebServer::handleAPI() {
 }
 
 void WebServer::handleBackflushConfig() {
-  if (server.hasArg("threshold") && server.hasArg("duration")) {
+  if (server.hasArg("threshold") && server.hasArg("duration") && server.hasArg("pumpOffTime")) {
     float newThreshold = server.arg("threshold").toFloat();
     unsigned int newDuration = server.arg("duration").toInt();
+    unsigned int newPumpOffTime = server.arg("pumpOffTime").toInt();
     
     // Validate values
     if (newThreshold >= 0.2 && newThreshold <= PRESSURE_MAX && 
-        newDuration >= 3 && newDuration <= 300) {
+        newDuration >= 3 && newDuration <= 300 &&
+        newPumpOffTime <= 120) {
       backflushThreshold = newThreshold;
       backflushDuration = newDuration;
+      pumpOffTime = newPumpOffTime;
       
       // Update settings
       settings.setBackflushThreshold(newThreshold);
       settings.setBackflushDuration(newDuration);
+      settings.setPumpOffTime(newPumpOffTime);
       
       backflushConfigChanged = true;
       

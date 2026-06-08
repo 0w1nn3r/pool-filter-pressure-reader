@@ -21,6 +21,7 @@ private:
     // Default values
     static constexpr float DEFAULT_BACKFLUSH_THRESHOLD = 2.0f;
     static constexpr unsigned int DEFAULT_BACKFLUSH_DURATION = 30;
+    static constexpr unsigned int DEFAULT_PUMP_OFF_TIME = 5;
     static constexpr float DEFAULT_SENSOR_MAX_PRESSURE = 4.0f;
     static constexpr unsigned int DEFAULT_DATA_RETENTION_DAYS = 7;
     static constexpr float DEFAULT_PRESSURE_CHANGE_THRESHOLD = 0.17f; // Default threshold for pressure change logging (bar)
@@ -33,6 +34,7 @@ private:
     static constexpr const char* NAMESPACE = "poolfilter";
     static constexpr const char* KEY_THRESHOLD = "threshold";
     static constexpr const char* KEY_DURATION = "duration";
+    static constexpr const char* KEY_PUMP_OFF_TIME = "pumpoff";
     static constexpr const char* KEY_SENSOR_MAX = "sensormax";
     static constexpr const char* KEY_RETENTION_DAYS = "retdays";
     static constexpr const char* KEY_PRESSURE_CHANGE_THRESHOLD = "pcthresh";
@@ -53,6 +55,7 @@ public:
     // Getters and setters
     float getBackflushThreshold();
     unsigned int getBackflushDuration();
+    unsigned int getPumpOffTime();
     
     // Getters and setters
     float getSensorMaxPressure();
@@ -66,6 +69,7 @@ public:
     
     void setBackflushThreshold(float threshold);
     void setBackflushDuration(unsigned int duration);
+    void setPumpOffTime(unsigned int minutes);
     void setSensorMaxPressure(float maxPressure);
     void setDataRetentionDays(unsigned int days);
     
