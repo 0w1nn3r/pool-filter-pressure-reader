@@ -18,9 +18,13 @@ private:
     const unsigned long syncInterval = 3600000; // Sync every hour
     int32_t timezoneOffset = 0; // Timezone offset in seconds
     bool timezoneInitialized = false;
+    int lastTimezoneRequeryDay = -1; // Track day of last timezone requery
+    unsigned long lastTimezoneCheck = 0; // Track last time we checked for requery
+    const unsigned long timezoneCheckInterval = 10000; // Check every 10 seconds
     
     String getPublicIP();
     bool detectTimezone(const String& ip);
+    void requeryTimezoneIfNeeded();
 
 public:
     TimeManager();

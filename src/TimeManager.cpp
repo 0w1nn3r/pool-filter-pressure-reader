@@ -123,6 +123,55 @@ void TimeManager::begin() {
     update(); // Initial time sync
 }
 
+void TimeManager::requeryTimezoneIfNeeded() {
+    if (!timeInitialized || !timezoneInitialized) {
+        return; // Skip if time or timezone not initialized yet
+    }
+    
+    unsigned long currentMillis = millis();
+    
+    // Only check every second to avoid excessive time function calls
+    if (currentMillis - lastTimezoneCheck < timezoneCheckInterval) {
+        return;
+    }
+    lastTimezoneCheck = currentMillis;
+    
+    // Only get current time when we need to check for requery
+    time_t localTime = getCurrentTime();
+    struct tm* timeinfo = localtime(&localTime);
+    int currentDay = timeinfo->tm_yday; // Day of year (0-365)
+    
+    // Check if we're at 5 seconds past midnight and haven't requeried today
+    if (timeinfo->tm_hour == 0 && timeinfo->tm_min == 0 && timeinfo->tm_sec == 5 && currentDay != lastTimezoneRequeryDay) {
+        Serial.println("Daily timezone requery at 5 seconds past midnight");
+        
+        // Get current IP and requery timezone
+        String ip = getPublicIP();
+        if (ip.length() > 0) {
+            int32_t oldOffset = timezoneOffset;
+            if (detectTimezone(ip)) {
+                Serial.println("Timezone requery successful");
+                if (oldOffset != timezoneOffset) {
+                    Serial.print("Timezone offset changed from ");
+                    Serial.print(oldOffset);
+                    Serial.print(" to ");
+                    Serial.print(timezoneOffset);
+                    Serial.println(" seconds (DST change detected)");
+                } else {
+                    Serial.println("Timezone offset unchanged");
+                }
+            } else {
+                Serial.println("Timezone requery failed, keeping previous settings");
+            }
+        } else {
+            Serial.println("Could not get public IP for timezone requery");
+        }
+        
+        // Update last requery day regardless of success to avoid multiple attempts
+        lastTimezoneRequeryDay = currentDay;
+    }
+}
+
 void TimeManager::update() {
     unsigned long currentMillis = millis();
     
@@ -143,6 +192,9 @@ void TimeManager::update() {
             Serial.println("Failed to sync time with NTP server");
         }
     }
+    
+    // Check if we need to requery timezone (DST changes)
+    requeryTimezoneIfNeeded();
 }
 
 time_t TimeManager::getCurrentGMTTime() const {
