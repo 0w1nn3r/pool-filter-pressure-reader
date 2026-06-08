@@ -39,6 +39,7 @@ void Settings::setDefaults() {
     setBackflushThreshold(DEFAULT_BACKFLUSH_THRESHOLD);
     setBackflushDuration(DEFAULT_BACKFLUSH_DURATION);
     setPumpOffTime(DEFAULT_PUMP_OFF_TIME);
+    setBackflushEnabled(DEFAULT_BACKFLUSH_ENABLED);
     setSensorMaxPressure(DEFAULT_SENSOR_MAX_PRESSURE);
     setDataRetentionDays(DEFAULT_DATA_RETENTION_DAYS);
     
@@ -136,6 +137,14 @@ unsigned int Settings::getPumpOffTime() {
     return preferences.getUInt(KEY_PUMP_OFF_TIME, DEFAULT_PUMP_OFF_TIME);
 }
 
+bool Settings::getBackflushEnabled() {
+    if (!initialized) {
+        return DEFAULT_BACKFLUSH_ENABLED;
+    }
+    
+    return preferences.getBool(KEY_BACKFLUSH_ENABLED, DEFAULT_BACKFLUSH_ENABLED);
+}
+
 void Settings::setBackflushThreshold(float threshold) {
     if (!initialized) {
         return;
@@ -164,6 +173,14 @@ void Settings::setPumpOffTime(unsigned int minutes) {
     if (minutes <= 120) {
         preferences.putUInt(KEY_PUMP_OFF_TIME, minutes);
     }
+}
+
+void Settings::setBackflushEnabled(bool enabled) {
+    if (!initialized) {
+        return;
+    }
+    
+    preferences.putBool(KEY_BACKFLUSH_ENABLED, enabled);
 }
 
 float Settings::getSensorMaxPressure() {

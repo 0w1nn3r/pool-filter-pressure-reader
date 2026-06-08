@@ -89,6 +89,7 @@ const unsigned long readInterval = 1000;  // Read pressure every 1 second
 float backflushThreshold = 2.0;  // Default threshold in bar
 unsigned int backflushDuration = 30;  // Default duration in seconds
 unsigned int pumpOffTime = 5;  // Default post-flush pump off time in minutes
+bool backflushEnabled = true;
 bool backflushActive = false;
 unsigned long backflushStartTime = 0;
 float backflushTriggerPressure = 0.0;  // Store the pressure that triggered the backflush
@@ -132,6 +133,7 @@ void setup() {
   backflushThreshold = settings->getBackflushThreshold();
   backflushDuration = settings->getBackflushDuration();
   pumpOffTime = settings->getPumpOffTime();
+  backflushEnabled = settings->getBackflushEnabled();
   PRESSURE_MAX = settings->getSensorMaxPressure();
   
   Serial.print("Loaded backflush threshold: ");
@@ -140,7 +142,9 @@ void setup() {
   Serial.print(backflushDuration);
   Serial.print(" seconds, pump off time: ");
   Serial.print(pumpOffTime);
-  Serial.print(" minutes, sensor max pressure: ");
+  Serial.print(" minutes, backflushing: ");
+  Serial.print(backflushEnabled ? "enabled" : "disabled");
+  Serial.print(", sensor max pressure: ");
   Serial.print(PRESSURE_MAX);
   Serial.println(" bar");
   
@@ -210,7 +214,7 @@ void setup() {
   scheduler->begin();
   
   // Initialize web server
-  webServer = new WebServer(currentPressure, rawADCValue, sensorVoltage, backflushThreshold, backflushDuration, pumpOffTime,
+  webServer = new WebServer(currentPressure, rawADCValue, sensorVoltage, backflushThreshold, backflushDuration, pumpOffTime, backflushEnabled,
                             backflushActive, backflushStartTime, backflushConfigChanged,
                             currentBackflushType, *timeManager, *backflushLogger, *settings, *pressureLogger, *scheduler);
   webServer->begin();
@@ -243,7 +247,7 @@ void loop() {
       
       // Check if a scheduled backflush should be triggered
       unsigned int scheduledDuration = 0;
-      if (!backflushActive && scheduler->checkSchedules(timeManager->getCurrentTime(), scheduledDuration)) {
+      if (backflushEnabled && !backflushActive && scheduler->checkSchedules(timeManager->getCurrentTime(), scheduledDuration)) {
         // Set the backflush duration to the scheduled duration
         backflushDuration = scheduledDuration;
         
@@ -301,6 +305,7 @@ void loop() {
     settings->setBackflushThreshold(backflushThreshold);
     settings->setBackflushDuration(backflushDuration);
     settings->setPumpOffTime(pumpOffTime);
+    settings->setBackflushEnabled(backflushEnabled);
     backflushConfigChanged = false;
   }
   
@@ -434,7 +439,12 @@ void setupWiFi() {
 
 void handleBackflush() {
   // Check if backflush should be activated
-  if (!backflushActive && (currentPressure >= backflushThreshold || needManualBackflush)) {
+  if (!backflushEnabled && needManualBackflush) {
+    needManualBackflush = false;
+    currentBackflushType = "Auto";
+  }
+  
+  if (backflushEnabled && !backflushActive && (currentPressure >= backflushThreshold || needManualBackflush)) {
     // Start backflush
     backflushActive = true;
     backflushStartTime = millis();

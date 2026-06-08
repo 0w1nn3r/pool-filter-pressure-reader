@@ -35,7 +35,7 @@ String WebServer::drawArcSegment(float cx, float cy, float radius, float startAn
 }
 
 WebServer::WebServer(float& pressure, int& rawADC, float& voltage, float& threshold, unsigned int& duration, 
-                     unsigned int& pumpOffMinutes, bool& active, unsigned long& startTime, bool& configChanged,
+                     unsigned int& pumpOffMinutes, bool& enabled, bool& active, unsigned long& startTime, bool& configChanged,
                      String& backflushType, TimeManager& tm, BackflushLogger& logger, Settings& settings,
                      PressureLogger& pressureLog, BackflushScheduler& sched)
     : server(80), 
@@ -45,6 +45,7 @@ WebServer::WebServer(float& pressure, int& rawADC, float& voltage, float& thresh
       backflushThreshold(threshold),
       backflushDuration(duration),
       pumpOffTime(pumpOffMinutes),
+      backflushEnabled(enabled),
       backflushActive(active),
       backflushStartTime(startTime),
       backflushConfigChanged(configChanged),
@@ -234,12 +235,13 @@ server.send(200, "text/html", html);
       const threshold = document.getElementById('threshold').value;
       const duration = document.getElementById('duration').value;
       const pumpOffTime = document.getElementById('pumpOffTime').value;
+      const backflushEnabled = document.getElementById('backflushEnabled').checked ? '1' : '0';
       const status = document.getElementById('configStatus');
       
       fetch('/backflush', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'threshold=' + threshold + '&duration=' + duration + '&pumpOffTime=' + pumpOffTime
+        body: 'threshold=' + threshold + '&duration=' + duration + '&pumpOffTime=' + pumpOffTime + '&enabled=' + backflushEnabled
       })
       .then(response => response.text())
       .then(data => {
@@ -494,8 +496,14 @@ html = R"HTML(<body>
   // Backflush inactive section - initially visible or hidden based on current state
   html += "<div id='backflush-inactive-section' style='" + String(backflushActive ? "display:none;" : "display:block;") + "'>";
   html += "<p>Backflush threshold: <span id='backflush-threshold'>" + String(backflushThreshold, 1) + "</span> bar</p>";
-  html += "<form method='POST' action='/manualbackflush' onsubmit='return confirm(\"Start backflush now?\");'>";
-  html += "<button type='submit' class='button' style='background-color: #4CAF50; margin-top: 10px;'>Backflush Now</button></form></div>";
+  html += "<p>Backflushing: <strong>" + String(backflushEnabled ? "Enabled" : "Disabled") + "</strong></p>";
+  if (backflushEnabled) {
+    html += "<form method='POST' action='/manualbackflush' onsubmit='return confirm(\"Start backflush now?\");'>";
+    html += "<button type='submit' class='button' style='background-color: #4CAF50; margin-top: 10px;'>Backflush Now</button></form>";
+  } else {
+    html += "<p class='inactive'>Backflushing is disabled.</p>";
+  }
+  html += "</div>";
   server.sendContent(html);
 
   // Add next scheduled backflush info if available
@@ -538,6 +546,13 @@ html = R"HTML(<body>
     <div class='backflush-config'>
       <h2>Backflush Configuration</h2>
       <form id='backflushForm'>
+        <div class='form-group'>
+          <label for='backflushEnabled'>Enable backflushing:</label>
+          <input type='checkbox' id='backflushEnabled' name='enabled' value='1' )HTML");
+  server.sendContent(html);
+  server.sendContent(backflushEnabled ? "checked" : "");
+  html = F(R"HTML(>
+        </div>
         <div class='form-group'>
           <label for='threshold'>Threshold (bar):</label>
           <input type='number' id='threshold' name='threshold' min='0.2' max=')HTML"); 
@@ -611,6 +626,7 @@ void WebServer::handleAPI() {
     json += "\"backflush_threshold\":" + String(backflushThreshold, 2) + ",";
     json += "\"backflush_duration\":" + String(backflushDuration) + ",";
     json += "\"pump_off_time\":" + String(pumpOffTime) + ",";
+    json += "\"backflush_enabled\":" + String(backflushEnabled ? "true" : "false") + ",";
     json += "\"backflush_active\":" + String(backflushActive ? "true" : "false");
     
     if (backflushActive) {
@@ -632,10 +648,11 @@ void WebServer::handleAPI() {
 }
 
 void WebServer::handleBackflushConfig() {
-  if (server.hasArg("threshold") && server.hasArg("duration") && server.hasArg("pumpOffTime")) {
+  if (server.hasArg("threshold") && server.hasArg("duration") && server.hasArg("pumpOffTime") && server.hasArg("enabled")) {
     float newThreshold = server.arg("threshold").toFloat();
     unsigned int newDuration = server.arg("duration").toInt();
     unsigned int newPumpOffTime = server.arg("pumpOffTime").toInt();
+    bool newBackflushEnabled = server.arg("enabled") == "1";
     
     // Validate values
     if (newThreshold >= 0.2 && newThreshold <= PRESSURE_MAX && 
@@ -644,11 +661,13 @@ void WebServer::handleBackflushConfig() {
       backflushThreshold = newThreshold;
       backflushDuration = newDuration;
       pumpOffTime = newPumpOffTime;
+      backflushEnabled = newBackflushEnabled;
       
       // Update settings
       settings.setBackflushThreshold(newThreshold);
       settings.setBackflushDuration(newDuration);
       settings.setPumpOffTime(newPumpOffTime);
+      settings.setBackflushEnabled(newBackflushEnabled);
       
       backflushConfigChanged = true;
       

@@ -22,6 +22,7 @@ private:
     static constexpr float DEFAULT_BACKFLUSH_THRESHOLD = 2.0f;
     static constexpr unsigned int DEFAULT_BACKFLUSH_DURATION = 30;
     static constexpr unsigned int DEFAULT_PUMP_OFF_TIME = 5;
+    static constexpr bool DEFAULT_BACKFLUSH_ENABLED = true;
     static constexpr float DEFAULT_SENSOR_MAX_PRESSURE = 4.0f;
     static constexpr unsigned int DEFAULT_DATA_RETENTION_DAYS = 7;
     static constexpr float DEFAULT_PRESSURE_CHANGE_THRESHOLD = 0.17f; // Default threshold for pressure change logging (bar)
@@ -35,6 +36,7 @@ private:
     static constexpr const char* KEY_THRESHOLD = "threshold";
     static constexpr const char* KEY_DURATION = "duration";
     static constexpr const char* KEY_PUMP_OFF_TIME = "pumpoff";
+    static constexpr const char* KEY_BACKFLUSH_ENABLED = "bfenabled";
     static constexpr const char* KEY_SENSOR_MAX = "sensormax";
     static constexpr const char* KEY_RETENTION_DAYS = "retdays";
     static constexpr const char* KEY_PRESSURE_CHANGE_THRESHOLD = "pcthresh";
@@ -56,6 +58,7 @@ public:
     float getBackflushThreshold();
     unsigned int getBackflushDuration();
     unsigned int getPumpOffTime();
+    bool getBackflushEnabled();
     
     // Getters and setters
     float getSensorMaxPressure();
@@ -70,6 +73,7 @@ public:
     void setBackflushThreshold(float threshold);
     void setBackflushDuration(unsigned int duration);
     void setPumpOffTime(unsigned int minutes);
+    void setBackflushEnabled(bool enabled);
     void setSensorMaxPressure(float maxPressure);
     void setDataRetentionDays(unsigned int days);
     

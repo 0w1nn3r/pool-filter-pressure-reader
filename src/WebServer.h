@@ -34,6 +34,7 @@ private:
     float& backflushThreshold;
     unsigned int& backflushDuration;
     unsigned int& pumpOffTime;
+    bool& backflushEnabled;
     bool& backflushActive;
     unsigned long& backflushStartTime;
     bool& backflushConfigChanged;
@@ -86,7 +87,7 @@ private:
 
 public:
     WebServer(float& pressure, int& rawADC, float& voltage, float& threshold, unsigned int& duration, 
-             unsigned int& pumpOffMinutes, bool& active, unsigned long& startTime, bool& configChanged,
+             unsigned int& pumpOffMinutes, bool& enabled, bool& active, unsigned long& startTime, bool& configChanged,
              String& backflushType, TimeManager& tm, BackflushLogger& logger, 
              Settings& settings, PressureLogger& pressureLog, BackflushScheduler& sched);
     
