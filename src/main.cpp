@@ -151,7 +151,8 @@ void setup() {
   // Initialize I2C and display
   Wire.begin();
   displayManager = new Display(display, currentPressure, backflushThreshold, 
-                             backflushDuration, backflushActive, backflushStartTime, nullptr);
+                             backflushDuration, backflushActive, backflushStartTime, 
+                             pumpOffActive, pumpOffStartTime, pumpOffTime, nullptr);
   bool displayInitialized = displayManager->init();
   if (displayInitialized) {
     Serial.println("OLED display initialized successfully");
@@ -246,7 +247,7 @@ void setup() {
   Serial.println(" bytes free");
   webServer = new WebServer(currentPressure, rawADCValue, sensorVoltage, backflushThreshold, backflushDuration, pumpOffTime, backflushEnabled,
                             backflushActive, backflushStartTime, backflushConfigChanged,
-                            currentBackflushType, *timeManager, *backflushLogger, *settings, *pressureLogger, *scheduler);
+                            pumpOffActive, pumpOffStartTime, currentBackflushType, *timeManager, *backflushLogger, *settings, *pressureLogger, *scheduler);
   Serial.print("[Memory] after WebServer new: ");
   Serial.print(ESP.getFreeHeap());
   Serial.println(" bytes free");

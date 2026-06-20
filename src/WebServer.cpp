@@ -36,7 +36,7 @@ String WebServer::drawArcSegment(float cx, float cy, float radius, float startAn
 
 WebServer::WebServer(float& pressure, int& rawADC, float& voltage, float& threshold, unsigned int& duration, 
                      unsigned int& pumpOffMinutes, bool& enabled, bool& active, unsigned long& startTime, bool& configChanged,
-                     String& backflushType, TimeManager& tm, BackflushLogger& logger, Settings& settings,
+                     bool& pumpActive, unsigned long& pumpStartTime, String& backflushType, TimeManager& tm, BackflushLogger& logger, Settings& settings,
                      PressureLogger& pressureLog, BackflushScheduler& sched)
     : server(80), 
       currentPressure(pressure),
@@ -49,6 +49,8 @@ WebServer::WebServer(float& pressure, int& rawADC, float& voltage, float& thresh
       backflushActive(active),
       backflushStartTime(startTime),
       backflushConfigChanged(configChanged),
+      pumpOffActive(pumpActive),
+      pumpOffStartTime(pumpStartTime),
       currentBackflushType(backflushType),
       timeManager(tm),
       backflushLogger(logger),
@@ -331,6 +333,27 @@ html = F(R"HTML(
             inactiveSection.style.display = 'block';
           }
         }
+        // Update pump arrest sections visibility based on active state
+        var pumpActiveSection = document.getElementById('pump-arrest-active-section');
+        if (pumpActiveSection) {
+          if (data.pump_off_active === true) {
+            pumpActiveSection.style.display = 'block';
+            // Update the pump arrest status text
+            var pumpStatusElement = document.getElementById('pump-arrest-status');
+            if (pumpStatusElement && data.pump_off_elapsed !== undefined) {
+              var totalRemainingSeconds = Math.max(0, (data.pump_off_time * 60) - data.pump_off_elapsed);
+              var remainingMinutes = Math.floor(totalRemainingSeconds / 60);
+              var remainingSeconds = totalRemainingSeconds % 60;
+              if (remainingMinutes > 0) {
+                pumpStatusElement.textContent = remainingMinutes + 'm ' + remainingSeconds + 's remaining';
+              } else {
+                pumpStatusElement.textContent = remainingSeconds + ' seconds remaining';
+              }
+            }
+          } else {
+            pumpActiveSection.style.display = 'none';
+          }
+        }
       }
     };
     xhr.open('GET', '/api', true);
@@ -506,6 +529,27 @@ html = R"HTML(<body>
   html += "</div>";
   server.sendContent(html);
 
+  // Pump arrest active section - initially visible or hidden based on current state
+  html = "    <div class='status'>";
+  html += "    <div id='pump-arrest-active-section' style='" + String(pumpOffActive ? "display:block;" : "display:none;") + "'>";
+  if (pumpOffActive) {
+    unsigned long pumpElapsedSeconds = (millis() - pumpOffStartTime) / 1000;
+    unsigned long totalRemainingSeconds = (pumpOffTime * 60) - pumpElapsedSeconds;
+    unsigned long remainingMinutes = totalRemainingSeconds / 60;
+    unsigned long remainingSeconds = totalRemainingSeconds % 60;
+    String timeText;
+    if (remainingMinutes > 0) {
+      timeText = String(remainingMinutes) + "m " + String(remainingSeconds) + "s remaining";
+    } else {
+      timeText = String(remainingSeconds) + " seconds remaining";
+    }
+    html += "      <p class='active'>PUMP ARREST ACTIVE: <span id='pump-arrest-status'>" + timeText + "</span></p>";
+  } else {
+    html += "      <p class='active'>PUMP ARREST ACTIVE: <span id='pump-arrest-status'>0 seconds remaining</span></p>";
+  }
+  html += "    </div>";
+  server.sendContent(html);
+
   // Add next scheduled backflush info if available
   time_t nextScheduleTime;
   unsigned int nextScheduleDuration;
@@ -629,10 +673,16 @@ void WebServer::handleAPI() {
     json += "\"pump_off_time\":" + String(pumpOffTime) + ",";
     json += "\"backflush_enabled\":" + String(backflushEnabled ? "true" : "false") + ",";
     json += "\"backflush_active\":" + String(backflushActive ? "true" : "false");
+    json += ",\"pump_off_active\":" + String(pumpOffActive ? "true" : "false");
     
     if (backflushActive) {
       unsigned long elapsedTime = (millis() - backflushStartTime) / 1000;
       json += ",\"backflush_elapsed\":" + String(elapsedTime);
+    }
+    
+    if (pumpOffActive) {
+      unsigned long pumpElapsedSeconds = (millis() - pumpOffStartTime) / 1000;
+      json += ",\"pump_off_elapsed\":" + String(pumpElapsedSeconds);
     }
     
     // Add next scheduled backflush if available

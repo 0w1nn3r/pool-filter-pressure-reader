@@ -2,13 +2,17 @@
 #include "WebServer.h"
 
 Display::Display(Adafruit_SSD1306& oled, float& pressure, float& threshold, 
-                 unsigned int& duration, bool& active, unsigned long& startTime, TimeManager* tm)
+                 unsigned int& duration, bool& active, unsigned long& startTime, 
+                 bool& pumpActive, unsigned long& pumpStartTime, unsigned int& pumpOffMinutes, TimeManager* tm)
     : display(oled),
       currentPressure(pressure),
       backflushThreshold(threshold),
       backflushDuration(duration),
       backflushActive(active),
       backflushStartTime(startTime),
+      pumpOffActive(pumpActive),
+      pumpOffStartTime(pumpStartTime),
+      pumpOffTime(pumpOffMinutes),
       displayAvailable(false),
       timeManager(tm),
       webServer(nullptr),
@@ -216,6 +220,13 @@ void Display::updateDisplay() {
     display.print(F("/"));
     display.print(backflushDuration);
     display.print(F("s"));
+  } else if (pumpOffActive) {
+    // Show pump arrest progress
+    unsigned long elapsedTime = (millis() - pumpOffStartTime) / 60000;
+    unsigned long remainingTime = (pumpOffTime > elapsedTime) ? (pumpOffTime - elapsedTime) : 0;
+    display.print(F("PUMP OFF: "));
+    display.print(remainingTime);
+    display.print(F("min"));
   } else if (showThreshold) {
     // Show threshold
     display.print(F("Threshold: "));

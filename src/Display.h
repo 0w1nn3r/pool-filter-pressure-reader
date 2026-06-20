@@ -19,6 +19,9 @@ private:
     unsigned int& backflushDuration;
     bool& backflushActive;
     unsigned long& backflushStartTime;
+    bool& pumpOffActive;
+    unsigned long& pumpOffStartTime;
+    unsigned int& pumpOffTime;
     bool displayAvailable;
     TimeManager* timeManager;
     WebServer* webServer;
@@ -30,7 +33,8 @@ private:
 
 public:
     Display(Adafruit_SSD1306& oled, float& pressure, float& threshold, 
-            unsigned int& duration, bool& active, unsigned long& startTime, TimeManager* tm);
+            unsigned int& duration, bool& active, unsigned long& startTime, 
+            bool& pumpActive, unsigned long& pumpStartTime, unsigned int& pumpOffMinutes, TimeManager* tm);
     bool init();
     void showStartupScreen();
     void showWiFiConnecting();

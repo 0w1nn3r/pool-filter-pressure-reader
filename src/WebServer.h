@@ -38,6 +38,8 @@ private:
     bool& backflushActive;
     unsigned long& backflushStartTime;
     bool& backflushConfigChanged;
+    bool& pumpOffActive;
+    unsigned long& pumpOffStartTime;
     String& currentBackflushType;
     TimeManager& timeManager;
     BackflushLogger& backflushLogger;
@@ -88,7 +90,7 @@ private:
 public:
     WebServer(float& pressure, int& rawADC, float& voltage, float& threshold, unsigned int& duration, 
              unsigned int& pumpOffMinutes, bool& enabled, bool& active, unsigned long& startTime, bool& configChanged,
-             String& backflushType, TimeManager& tm, BackflushLogger& logger, 
+             bool& pumpActive, unsigned long& pumpStartTime, String& backflushType, TimeManager& tm, BackflushLogger& logger, 
              Settings& settings, PressureLogger& pressureLog, BackflushScheduler& sched);
     
     void setDisplay(Display* displayPtr) { display = displayPtr; }
