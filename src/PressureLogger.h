@@ -17,7 +17,7 @@ struct PressureReading {
 class PressureLogger {
 private:
     static const char* LOG_FILE;
-    static const size_t MAX_READINGS = 250;
+    static const size_t MAX_READINGS = 50; // Reduced from 250 to prevent OOM on ESP8266
     
     TimeManager& timeManager;
     Settings* settings; // Reference to settings for data retention period

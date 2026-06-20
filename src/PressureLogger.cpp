@@ -7,11 +7,19 @@ PressureLogger::PressureLogger(TimeManager& tm, Settings& settings)
 }
 
 void PressureLogger::begin() {
+    Serial.print("[Memory] PressureLogger begin() start: ");
+    Serial.print(ESP.getFreeHeap());
+    Serial.println(" bytes free");
+    
     // Initialize file system if not already initialized
     if (!LittleFS.begin()) {
         Serial.println("Failed to mount file system in PressureLogger");
         return;
     }
+    
+    Serial.print("[Memory] after LittleFS.begin(): ");
+    Serial.print(ESP.getFreeHeap());
+    Serial.println(" bytes free");
     
     // Load existing readings
     if (loadReadings()) {
@@ -28,13 +36,25 @@ void PressureLogger::begin() {
         readings.clear();
     }
     
+    Serial.print("[Memory] after loadReadings(): ");
+    Serial.print(ESP.getFreeHeap());
+    Serial.println(" bytes free");
+    
     initialized = true;
     
     // Check space and trim if needed
     checkSpaceAndTrim();
+    
+    Serial.print("[Memory] PressureLogger begin() end: ");
+    Serial.print(ESP.getFreeHeap());
+    Serial.println(" bytes free");
 }
 
 bool PressureLogger::loadReadings() {
+    Serial.print("[Memory] loadReadings() start: ");
+    Serial.print(ESP.getFreeHeap());
+    Serial.println(" bytes free");
+    
     // Check if file exists
     if (!LittleFS.exists(LOG_FILE)) {
         return false;
@@ -47,17 +67,30 @@ bool PressureLogger::loadReadings() {
     }
 
     // Check file size first (safety check)
-    const size_t MAX_FILE_SIZE = 16384; // 16KB max file size
+    const size_t MAX_FILE_SIZE = 4096; // Reduced from 16KB to 4KB
     size_t fileSize = file.size();
+    Serial.print("[Debug] Pressure log file size: ");
+    Serial.print(fileSize);
+    Serial.println(" bytes");
+    
     if (fileSize > MAX_FILE_SIZE) {
-        Serial.printf("Error: Log file too large (%d bytes > %d max)\n", fileSize, MAX_FILE_SIZE);
+        Serial.printf("Error: Log file too large (%d bytes > %d max), clearing file\n", fileSize, MAX_FILE_SIZE);
         file.close();
+        clearReadings(); // Clear the oversized file
         return false;
     }
     
-    // Allocate buffer for reading
-    const size_t capacity = 2 * fileSize; // Allow some overhead for JSON parsing
+    Serial.print("[Memory] before buffer allocation: ");
+    Serial.print(ESP.getFreeHeap());
+    Serial.println(" bytes free");
+    
+    // Allocate much smaller buffer for reading
+    const size_t capacity = (fileSize + 512 > 2048) ? 2048 : fileSize + 512; // Max 2KB buffer
     std::unique_ptr<char[]> buffer(new char[capacity]);
+    
+    Serial.print("[Memory] after buffer allocation: ");
+    Serial.print(ESP.getFreeHeap());
+    Serial.println(" bytes free");
     
     // Read file into buffer
     size_t bytesRead = file.readBytes(buffer.get(), capacity - 1);
@@ -69,27 +102,69 @@ bool PressureLogger::loadReadings() {
         return false;
     }
     
+    Serial.print("[Memory] after file read: ");
+    Serial.print(ESP.getFreeHeap());
+    Serial.println(" bytes free");
+    
     // Parse JSON with size limit
     JsonDocument doc;
     DeserializationError error = deserializeJson(doc, buffer.get(), DeserializationOption::NestingLimit(10));
     
+    Serial.print("[Memory] after JSON parsing: ");
+    Serial.print(ESP.getFreeHeap());
+    Serial.println(" bytes free");
+    
     if (error) {
         Serial.print("Failed to parse pressure log JSON: ");
         Serial.println(error.c_str());
+        Serial.println("Clearing corrupted pressure log file");
+        clearReadings();
         return false;
     }
     
     // Clear existing readings
     readings.clear();
+    Serial.print("[Memory] after readings.clear(): ");
+    Serial.print(ESP.getFreeHeap());
+    Serial.println(" bytes free");
     
-    // Load readings from JSON
+    // Load readings from JSON with limit
     JsonArray readingsArray = doc["readings"].as<JsonArray>();
+    Serial.print("[Debug] JSON readings array size: ");
+    Serial.println(readingsArray.size());
+    
+    int readingCount = 0;
     for (JsonObject readingObj : readingsArray) {
+        if (readingCount >= MAX_READINGS) {
+            break; // Don't load more than MAX_READINGS
+        }
+        
+        Serial.print("[Memory] before reading ");
+        Serial.print(readingCount);
+        Serial.print(" creation: ");
+        Serial.print(ESP.getFreeHeap());
+        Serial.println(" bytes free");
+        
         PressureReading reading;
         reading.timestamp = readingObj["time"].as<time_t>();
         reading.pressure = readingObj["pressure"].as<float>();
         readings.push_back(reading);
+        readingCount++;
+        
+        Serial.print("[Memory] after reading ");
+        Serial.print(readingCount);
+        Serial.print(" push_back: ");
+        Serial.print(ESP.getFreeHeap());
+        Serial.println(" bytes free");
     }
+    
+    Serial.print("Loaded ");
+    Serial.print(readingCount);
+    Serial.println(" pressure readings");
+    
+    Serial.print("[Memory] loadReadings() end: ");
+    Serial.print(ESP.getFreeHeap());
+    Serial.println(" bytes free");
     
     return true;
 }

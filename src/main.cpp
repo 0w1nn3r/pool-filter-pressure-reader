@@ -54,11 +54,11 @@ const CalibrationPoint DEFAULT_CALIBRATION[NUM_CALIBRATION_POINTS] = {
 #define WIFI_AP_NAME "PoolPressure-Setup"
 
 // Reset Button Configuration
-#define RESET_BUTTON_PIN D7  // GPIO13 (D7) for reset button - changed from D3 to avoid boot mode issues
+#define RESET_BUTTON_PIN D7  // GPIO13 (D7) for reset button
 
 // Backflush Relay Configuration
 const int RELAY_PIN = D5;          // GPIO14 (D5) for backflush relay
-const int PUMP_RELAY_PIN = D6;     // GPIO12 (D6) for circulation pump relay
+const int PUMP_RELAY_PIN = D8;     // GPIO15 (D8) for circulation pump relay
 
 // Onboard LED Configuration
 const int LED_PIN = D4;   // Onboard LED (usually GPIO2/D4 on NodeMCU)
@@ -202,22 +202,58 @@ void setup() {
   displayManager->showTimezone();
 
   // Initialize backflush logger
+  Serial.print("[Memory] before BackflushLogger: ");
+  Serial.print(ESP.getFreeHeap());
+  Serial.println(" bytes free");
   backflushLogger = new BackflushLogger(*timeManager);
+  Serial.print("[Memory] after BackflushLogger new: ");
+  Serial.print(ESP.getFreeHeap());
+  Serial.println(" bytes free");
   backflushLogger->begin();
+  Serial.print("[Memory] after BackflushLogger begin: ");
+  Serial.print(ESP.getFreeHeap());
+  Serial.println(" bytes free");
   
   // Initialize pressure logger
+  Serial.print("[Memory] before PressureLogger: ");
+  Serial.print(ESP.getFreeHeap());
+  Serial.println(" bytes free");
   pressureLogger = new PressureLogger(*timeManager, *settings);
+  Serial.print("[Memory] after PressureLogger new: ");
+  Serial.print(ESP.getFreeHeap());
+  Serial.println(" bytes free");
   pressureLogger->begin();
+  Serial.print("[Memory] after PressureLogger begin: ");
+  Serial.print(ESP.getFreeHeap());
+  Serial.println(" bytes free");
   
   // Initialize backflush scheduler
+  Serial.print("[Memory] before BackflushScheduler: ");
+  Serial.print(ESP.getFreeHeap());
+  Serial.println(" bytes free");
   scheduler = new BackflushScheduler(*timeManager);
+  Serial.print("[Memory] after BackflushScheduler new: ");
+  Serial.print(ESP.getFreeHeap());
+  Serial.println(" bytes free");
   scheduler->begin();
+  Serial.print("[Memory] after BackflushScheduler begin: ");
+  Serial.print(ESP.getFreeHeap());
+  Serial.println(" bytes free");
   
   // Initialize web server
+  Serial.print("[Memory] before WebServer: ");
+  Serial.print(ESP.getFreeHeap());
+  Serial.println(" bytes free");
   webServer = new WebServer(currentPressure, rawADCValue, sensorVoltage, backflushThreshold, backflushDuration, pumpOffTime, backflushEnabled,
                             backflushActive, backflushStartTime, backflushConfigChanged,
                             currentBackflushType, *timeManager, *backflushLogger, *settings, *pressureLogger, *scheduler);
+  Serial.print("[Memory] after WebServer new: ");
+  Serial.print(ESP.getFreeHeap());
+  Serial.println(" bytes free");
   webServer->begin();
+  Serial.print("[Memory] after WebServer begin: ");
+  Serial.print(ESP.getFreeHeap());
+  Serial.println(" bytes free");
   
   // Connect components for bidirectional communication
   displayManager->setWebServer(webServer);
@@ -499,6 +535,7 @@ void handleBackflush() {
         pumpOffActive = true;
         pumpOffStartTime = millis();
         digitalWrite(PUMP_RELAY_PIN, HIGH);
+        Serial.println("PUMP RELAY ACTIVATED - D8 set HIGH");
       }
       Serial.println("Backflush completed");
       
@@ -519,6 +556,7 @@ void handlePumpOffTimer() {
   if (elapsedTime >= pumpOffTime) {
     pumpOffActive = false;
     digitalWrite(PUMP_RELAY_PIN, LOW);
+    Serial.println("PUMP RELAY DEACTIVATED - D8 set LOW");
     Serial.println("Post flush pump off period completed");
   }
 }

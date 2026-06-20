@@ -6,3 +6,5 @@
 pio
 .DS_Store
 src/version.h
+
+.vscode/settings.json

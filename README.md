@@ -47,8 +47,8 @@ A pressure monitoring system for pool filters using a NodeMCU ESP8266 and an ana
 - SDA: D2 (GPIO 4)
 
 ### Reset Button
-- One terminal: D7 (GPIO13)
-- Other terminal: GND
+- Control pin: D7 (GPIO13)
+- Connect to ground (with pull-up resistor enabled internally)
 
 ### Backflush Relay
 - Control pin: D5 (GPIO14)
@@ -56,7 +56,7 @@ A pressure monitoring system for pool filters using a NodeMCU ESP8266 and an ana
 - GND: Common ground
 
 ### Circulation Pump Relay (Optional)
-- Control pin: D6 (GPIO12)
+- Control pin: D8 (GPIO15)
 - VCC: External power source appropriate for your relay
 - GND: Common ground
 
