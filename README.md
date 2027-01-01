@@ -170,11 +170,13 @@ The top row shows WiFi signal strength and the last two octets of the IP address
 
 The `custom_components/pool_filter` folder is a Home Assistant integration for this device. It talks to the device directly over your local network, using the web interface already in the firmware, so no reflashing and no MQTT broker are needed. It requires Home Assistant 2026.2 or later.
 
-### Install with HACS
+### Install with the Marketplace (Home Assistant 2026.11 or later)
 
-1. In HACS, open the menu and choose "Custom repositories"
-2. Add `https://github.com/0w1nn3r/pool-filter-pressure-reader` with type "Integration"
-3. Download "Pool Filter Backflush" and restart Home Assistant
+1. Go to Settings > Marketplace and choose "Add from link"
+2. Enter `https://github.com/0w1nn3r/pool-filter-pressure-reader`. Home Assistant may ask you to connect a GitHub account
+3. Open the repository's page and install it. If Home Assistant asks for a restart, restart it
+
+On older versions, add the same address to HACS as a custom repository with type "Integration".
 
 ### Install manually
 
