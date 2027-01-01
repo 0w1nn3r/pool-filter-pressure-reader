@@ -1,0 +1,68 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to the pool filter controller",
+        "data": { "host": "IP address" },
+        "data_description": { "host": "Shown on the controller's display and its settings page." }
+      },
+      "reconfigure": {
+        "title": "Change the controller's address",
+        "data": { "host": "IP address" },
+        "data_description": { "host": "Shown on the controller's display and its settings page." }
+      }
+    },
+    "error": {
+      "cannot_connect": "No pool filter controller answered at that address."
+    },
+    "abort": {
+      "already_configured": "This controller is already set up.",
+      "reconfigure_successful": "The address was updated."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "pump_paused": {
+        "name": "Circulation pump paused",
+        "state": { "on": "Paused", "off": "Not paused" }
+      }
+    },
+    "number": {
+      "threshold": { "name": "Backflush threshold" },
+      "duration": { "name": "Backflush duration" },
+      "pump_off_time": { "name": "Pump pause after backflush" }
+    },
+    "sensor": {
+      "last_backflush": {
+        "name": "Last backflush",
+        "state_attributes": {
+          "trigger": { "name": "Trigger" },
+          "pressure": { "name": "Pressure at start (bar)" },
+          "duration": { "name": "Planned duration (s)" }
+        }
+      },
+      "next_backflush": {
+        "name": "Next scheduled backflush",
+        "state_attributes": { "duration": { "name": "Duration (s)" } }
+      },
+      "uptime": { "name": "Uptime" }
+    },
+    "switch": {
+      "backflush_enabled": { "name": "Backflush enabled" }
+    },
+    "valve": {
+      "backflush": { "name": "Backflush" }
+    }
+  },
+  "exceptions": {
+    "backflush_disabled": {
+      "message": "Backflushing is turned off on the controller. Turn on \"Backflush enabled\" first."
+    },
+    "command_failed": {
+      "message": "The pool filter controller did not carry out the command: {error}"
+    },
+    "threshold_too_low": {
+      "message": "A threshold of {threshold} bar would start a backflush right away, because the pressure is {pressure} bar now."
+    }
+  }
+}

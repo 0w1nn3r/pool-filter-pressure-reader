@@ -17,6 +17,7 @@ A pressure monitoring system for pool filters using a NodeMCU ESP8266 and an ana
 - WiFi settings management directly from the web interface
 - Persistent settings storage using the flash filesystem
 - JSON API endpoint for integration with other systems
+- [Home Assistant integration](#home-assistant) for monitoring and control
 - WiFi configuration portal for easy setup
 - Web based firmware upgrade facility
 - Reset button to clear all settings when needed
@@ -163,7 +164,54 @@ The top row shows WiFi signal strength and the last two octets of the IP address
 ### API Endpoints
 - `/api` - JSON API with current status and sensor readings
   - Returns pressure, voltage, backflush status, pump off time, and system info
-  - Can be used for integration with home automation systems
+  - Used by the [Home Assistant integration](#home-assistant)
+
+## Home Assistant
+
+The `custom_components/pool_filter` folder is a Home Assistant integration for this device. It talks to the device directly over your local network, using the web interface already in the firmware, so no reflashing and no MQTT broker are needed. It requires Home Assistant 2026.2 or later.
+
+### Install with HACS
+
+1. In HACS, open the menu and choose "Custom repositories"
+2. Add `https://github.com/0w1nn3r/pool-filter-pressure-reader` with type "Integration"
+3. Download "Pool Filter Backflush" and restart Home Assistant
+
+### Install manually
+
+1. Copy `custom_components/pool_filter` into the `custom_components` folder inside your Home Assistant configuration folder (create it if it doesn't exist)
+2. Restart Home Assistant
+
+### Set up
+
+1. Go to Settings > Devices & services > Add integration and pick "Pool Filter Backflush"
+2. Enter the device's IP address, shown on the OLED display and in your router
+
+Give the device a fixed IP address in your router. If the address changes, use "Reconfigure" on the integration.
+
+### Entities
+
+| Entity | Type | What it does |
+|---|---|---|
+| Backflush | Valve | Open starts a timed backflush, close stops it early. The device closes it by itself when the time is up |
+| Pressure | Sensor | Filter pressure in bar |
+| Last backflush | Sensor | When it ran, with the trigger (auto, manual or scheduled), starting pressure and planned duration |
+| Next scheduled backflush | Sensor | Unknown when no schedule is set |
+| Circulation pump paused | Binary sensor | On while the pump is held off after a backflush |
+| Backflush enabled | Switch | Master switch. Off blocks automatic, scheduled and manual backflushes |
+| Backflush threshold | Number | Pressure that triggers a backflush |
+| Backflush duration | Number | 5 to 300 seconds |
+| Pump pause after backflush | Number | 0 to 120 minutes |
+| Uptime | Sensor | Disabled by default |
+
+Schedules, calibration and WiFi are still managed on the device's own web pages.
+
+### Good to know
+
+- The device is read every 10 seconds, and every 2 seconds during a backflush
+- The highest threshold you can set is the lower of the sensor's maximum pressure and the last calibration point. Readings never go above the last calibration point, so a higher threshold would never trigger
+- While backflushing is enabled, a threshold at or below the current pressure is refused, because it would start a backflush immediately
+- Stopping a backflush early skips the pump pause
+- A scheduled backflush replaces the configured duration with its own until the device restarts. Changing any setting in the meantime saves that duration permanently
 
 ## Over-The-Air Updates
 

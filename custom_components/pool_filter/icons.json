@@ -1,0 +1,20 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "pump_paused": { "default": "mdi:pump", "state": { "on": "mdi:pump-off" } }
+    },
+    "number": {
+      "threshold": { "default": "mdi:gauge-full" },
+      "duration": { "default": "mdi:timer-outline" },
+      "pump_off_time": { "default": "mdi:pump-off" }
+    },
+    "sensor": {
+      "last_backflush": { "default": "mdi:history" },
+      "next_backflush": { "default": "mdi:calendar-clock" },
+      "uptime": { "default": "mdi:clock-outline" }
+    },
+    "switch": {
+      "backflush_enabled": { "default": "mdi:filter-check", "state": { "off": "mdi:filter-off" } }
+    }
+  }
+}

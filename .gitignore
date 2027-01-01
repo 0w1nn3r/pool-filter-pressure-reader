@@ -8,3 +8,5 @@ pio
 src/version.h
 
 .vscode/settings.json
+
+__pycache__/

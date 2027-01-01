@@ -1,0 +1,12 @@
+{
+  "domain": "pool_filter",
+  "name": "Pool Filter Backflush",
+  "codeowners": ["@0w1nn3r"],
+  "config_flow": true,
+  "documentation": "https://github.com/0w1nn3r/pool-filter-pressure-reader",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/0w1nn3r/pool-filter-pressure-reader/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}
