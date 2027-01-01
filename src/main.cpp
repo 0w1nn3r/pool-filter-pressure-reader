@@ -87,7 +87,9 @@ const unsigned long readInterval = 1000;  // Read pressure every 1 second
 
 // Backflush configuration
 float backflushThreshold = 2.0;  // Default threshold in bar
-unsigned int backflushDuration = 30;  // Default duration in seconds
+unsigned int backflushDuration = 30;  // Configured duration in seconds
+unsigned int activeBackflushDuration = 30;  // Duration of the current backflush in seconds, fixed when it starts
+unsigned int pendingScheduledDuration = 0;  // Duration of a scheduled backflush that is about to start
 unsigned int pumpOffTime = 5;  // Default post-flush pump off time in minutes
 bool backflushEnabled = true;
 bool backflushActive = false;
@@ -104,6 +106,7 @@ float readPressure();
 void setupWiFi();
 void resetSettings();
 void handleBackflush();
+void finishBackflush();
 void saveBackflushConfig();
 void handlePumpOffTimer();
 
@@ -151,7 +154,7 @@ void setup() {
   // Initialize I2C and display
   Wire.begin();
   displayManager = new Display(display, currentPressure, backflushThreshold, 
-                             backflushDuration, backflushActive, backflushStartTime, 
+                             activeBackflushDuration, backflushActive, backflushStartTime, 
                              pumpOffActive, pumpOffStartTime, pumpOffTime, nullptr);
   bool displayInitialized = displayManager->init();
   if (displayInitialized) {
@@ -285,8 +288,8 @@ void loop() {
       // Check if a scheduled backflush should be triggered
       unsigned int scheduledDuration = 0;
       if (backflushEnabled && !backflushActive && scheduler->checkSchedules(timeManager->getCurrentTime(), scheduledDuration)) {
-        // Set the backflush duration to the scheduled duration
-        backflushDuration = scheduledDuration;
+        // Use the scheduled duration for this run only, leaving the configured duration alone
+        pendingScheduledDuration = scheduledDuration;
         
         // Set flag for scheduled backflush
         currentBackflushType = "Scheduled";
@@ -494,11 +497,13 @@ void handleBackflush() {
       backflushType = "Auto";
     }
     
+    activeBackflushDuration = (backflushType == "Scheduled") ? pendingScheduledDuration : backflushDuration;
+    
     digitalWrite(RELAY_PIN, HIGH);  // Activate relay
     digitalWrite(LED_PIN, LOW);    // Turn LED ON (inverse logic on NodeMCU)
     
     // Log the backflush event
-    backflushLogger->logEvent(backflushTriggerPressure, backflushDuration, backflushType);
+    backflushLogger->logEvent(backflushTriggerPressure, activeBackflushDuration, backflushType);
     pressureLogger->addReading(backflushTriggerPressure, true);
     
     // Log to serial
@@ -509,13 +514,13 @@ void handleBackflush() {
     Serial.print(backflushTriggerPressure, 1);
     Serial.println(" bar");
     Serial.print("Duration: ");
-    Serial.print(backflushDuration);
+    Serial.print(activeBackflushDuration);
     Serial.println(" seconds");
     
     // Display message on OLED if available
     if (displayManager && displayManager->isDisplayAvailable()) {
       String message = "Type: " + String(backflushType) + 
-                     "\nDuration: " + String(backflushDuration) + "s";
+                     "\nDuration: " + String(activeBackflushDuration) + "s";
       displayManager->showMessage("Backflush Started", message);
     }
     
@@ -527,17 +532,8 @@ void handleBackflush() {
   // Check if backflush should be stopped
   if (backflushActive) {
     unsigned long elapsedTime = (millis() - backflushStartTime) / 1000;  // Convert to seconds
-    if (elapsedTime >= backflushDuration) {
-      // Stop backflush
-      backflushActive = false;
-      digitalWrite(RELAY_PIN, LOW);  // Deactivate relay
-      digitalWrite(LED_PIN, HIGH);   // Turn LED OFF (inverse logic on NodeMCU)
-      if (pumpOffTime > 0) {
-        pumpOffActive = true;
-        pumpOffStartTime = millis();
-        digitalWrite(PUMP_RELAY_PIN, HIGH);
-        Serial.println("PUMP RELAY ACTIVATED - D8 set HIGH");
-      }
+    if (elapsedTime >= activeBackflushDuration) {
+      finishBackflush();
       Serial.println("Backflush completed");
       
       // No longer logging backflush end events as per user request
@@ -545,6 +541,19 @@ void handleBackflush() {
       Serial.print(backflushTriggerPressure, 1);
       Serial.println(" bar");
     }
+  }
+}
+
+// End the current backflush, whether it ran to time or was stopped early
+void finishBackflush() {
+  backflushActive = false;
+  digitalWrite(RELAY_PIN, LOW);  // Deactivate relay
+  digitalWrite(LED_PIN, HIGH);   // Turn LED OFF (inverse logic on NodeMCU)
+  if (pumpOffTime > 0) {
+    pumpOffActive = true;
+    pumpOffStartTime = millis();
+    digitalWrite(PUMP_RELAY_PIN, HIGH);
+    Serial.println("PUMP RELAY ACTIVATED - D8 set HIGH");
   }
 }
 

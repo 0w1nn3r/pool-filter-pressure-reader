@@ -12,6 +12,10 @@ extern "C" {
 // Pressure sensor calibration
 extern float PRESSURE_MAX;
 
+// Current backflush, from main.cpp
+extern unsigned int activeBackflushDuration;
+extern void finishBackflush();
+
 // Implementation of the drawArcSegment function
 String WebServer::drawArcSegment(float cx, float cy, float radius, float startAngle, float endAngle, String color, float opacity) {
   // Calculate start and end points of the arc
@@ -326,7 +330,7 @@ html = F(R"HTML(
             // Update the status text
             var statusElement = document.getElementById('backflush-status');
             if (statusElement && data.backflush_elapsed !== undefined) {
-              statusElement.textContent = data.backflush_elapsed + '/' + data.backflush_duration + ' seconds';
+              statusElement.textContent = data.backflush_elapsed + '/' + data.backflush_run_duration + ' seconds';
             }
           } else {
             activeSection.style.display = 'none';
@@ -510,7 +514,7 @@ html = R"HTML(<body>
   // Backflush active section - initially visible or hidden based on current state
   html += "    <div id='backflush-active-section' style='" + String(backflushActive ? "display:block;" : "display:none;") + "'>";
   unsigned long elapsedTime = backflushActive ? (millis() - backflushStartTime) / 1000 : 0;
-  html += "      <p class='active'>BACKFLUSH ACTIVE: <span id='backflush-status'>" + String(elapsedTime) + "/" + String(backflushDuration) + " seconds</span></p>";
+  html += "      <p class='active'>BACKFLUSH ACTIVE: <span id='backflush-status'>" + String(elapsedTime) + "/" + String(activeBackflushDuration) + " seconds</span></p>";
   html += "      <form method='POST' action='/stopbackflush' onsubmit='return confirm(\"Stop backflush now?\");'>";
   html += "        <button type='submit' class='button' style='background-color: #f44336; margin-top: 10px;'>Stop Backflush</button>";
   html += "      </form>";
@@ -678,6 +682,7 @@ void WebServer::handleAPI() {
     if (backflushActive) {
       unsigned long elapsedTime = (millis() - backflushStartTime) / 1000;
       json += ",\"backflush_elapsed\":" + String(elapsedTime);
+      json += ",\"backflush_run_duration\":" + String(activeBackflushDuration);
     }
     
     if (pumpOffActive) {
@@ -1492,13 +1497,9 @@ void WebServer::handleStopBackflush() {
     // Calculate actual duration
     unsigned long elapsedTime = (millis() - backflushStartTime) / 1000;
     
-    // Deactivate backflush
-    backflushActive = false;
+    // Close the valve and start the pump off period, as when a backflush runs to time
     needManualBackflush = false;
-    
-    // Turn off relay and LED
-    digitalWrite(RELAY_PIN, LOW);  // Deactivate relay
-    digitalWrite(LED_PIN, HIGH);   // Turn LED OFF (inverse logic on NodeMCU)
+    finishBackflush();
     Serial.println("Manual backflush stopped");
     
     Serial.println("Backflush stopped manually");

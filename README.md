@@ -212,8 +212,7 @@ Schedules, calibration and WiFi are still managed on the device's own web pages.
 - The device is read every 10 seconds, and every 2 seconds during a backflush
 - The highest threshold you can set is the lower of the sensor's maximum pressure and the last calibration point. Readings never go above the last calibration point, so a higher threshold would never trigger
 - While backflushing is enabled, a threshold at or below the current pressure is refused, because it would start a backflush immediately
-- Stopping a backflush early skips the pump pause
-- A scheduled backflush replaces the configured duration with its own until the device restarts. Changing any setting in the meantime saves that duration permanently
+- On firmware v.1.2 and earlier, stopping a backflush early skips the pump pause, and a scheduled backflush replaces the configured duration with its own until the device restarts. Changing any setting in the meantime saves that duration permanently. Newer firmware fixes both
 
 ## Over-The-Air Updates
 
